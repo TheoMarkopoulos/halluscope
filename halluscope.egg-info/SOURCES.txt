@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+halluscope.egg-info/PKG-INFO
+halluscope.egg-info/SOURCES.txt
+halluscope.egg-info/dependency_links.txt
+halluscope.egg-info/requires.txt
+halluscope.egg-info/top_level.txt

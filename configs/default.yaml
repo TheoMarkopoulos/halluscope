@@ -1,0 +1,41 @@
+target_model: "meta-llama/Meta-Llama-3-8B-Instruct"
+dataset: "rajpurkar/squad_v2"
+num_samples: 15000
+num_samples_debug: 100
+
+extraction:
+  layer_stride: 4
+  batch_size: 8
+  max_seq_len: 512
+  output_dir: "data/hidden_states"
+
+labeling:
+  embedding_model: "all-MiniLM-L6-v2"
+  judge_model: "claude-sonnet-4-20250514"
+  similarity_threshold: 0.65
+  output_dir: "data/labels"
+
+probes:
+  architectures: ["linear", "mlp", "cross_layer", "attention", "pca_mlp"]
+  cross_layer:
+    num_heads: 4
+    hidden_dim: 256
+    num_transformer_layers: 2
+  mlp:
+    hidden_dim: 256
+    num_layers: 2
+  training:
+    epochs: 20
+    lr: 0.001
+    batch_size: 64
+    num_folds: 5
+    patience: 5
+
+wandb:
+  project: "halluscope"
+  tags: ["v0.1"]
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  probe_checkpoint: "data/checkpoints/best_probe.pt"

@@ -1,0 +1,85 @@
+# HalluScope — Cursor Rules
+
+## PROJECT
+HalluScope: internal hallucination detection via lightweight transformer probes.
+Paper: "Weakly Supervised Distillation of Hallucination Signals" (arXiv:2604.06277).
+Detect hallucinations from hidden states during generation. No retrieval. <1ms overhead.
+
+## ARCHITECTURE
+```
+User Question
+     ↓
+Target LLM (Llama 3 8B) → response text + hidden states (via PyTorch hooks)
+     ↓
+Weak Supervision Trio → per-sentence binary labels
+  ├─ substring match vs gold passage
+  ├─ sentence-embedding cosine sim (sentence-transformers)
+  └─ LLM-as-judge (Claude Sonnet via Anthropic SDK)
+  → majority vote
+     ↓
+Probe Training → 5 architectures on per-layer hidden states
+  ├─ Linear probe (logistic regression baseline)
+  ├─ ProbeMLP (2-layer MLP per layer)
+  ├─ CrossLayerTransformer (multi-head attention across layers — primary)
+  ├─ Single-layer attention probe
+  └─ PCA + MLP
+  → 5-fold CV, log AUC/F1/precision/recall/latency to W&B
+     ↓
+Inference → FastAPI POST /analyze
+  → returns response + per-sentence hallucination probabilities
+  → Streamlit demo with color-coded highlighting
+```
+
+## DIRECTORY MAP
+```
+src/labeling/substring.py    — substring match labeler
+src/labeling/embedding.py    — sentence-transformers cosine sim
+src/labeling/judge.py        — LLM-as-judge via Anthropic SDK
+src/labeling/combine.py      — majority vote combiner
+src/extraction/hooks.py      — PyTorch forward hooks for hidden states
+src/extraction/align.py      — align hidden states to sentence boundaries
+src/probes/linear.py         — logistic regression probe
+src/probes/mlp.py            — 2-layer MLP probe
+src/probes/cross_layer.py    — CrossLayerTransformer (star architecture)
+src/probes/attention.py      — single-layer attention probe
+src/probes/pca_mlp.py        — PCA + MLP probe
+src/probes/train.py          — unified training loop, 5-fold CV
+src/api/server.py            — FastAPI endpoint
+src/api/demo.py              — Streamlit demo
+scripts/generate_data.py     — run LLM on SQuAD v2, collect responses
+scripts/label_data.py        — run weak supervision trio
+scripts/extract_states.py    — extract hidden states from labeled data
+scripts/train_probes.py      — train all 5 probes
+configs/default.yaml         — all hyperparameters
+```
+
+## BUILD ORDER
+Phase 1 → src/labeling/ + scripts/generate_data.py + scripts/label_data.py
+Phase 2 → src/extraction/ + scripts/extract_states.py
+Phase 3 → src/probes/ + scripts/train_probes.py
+Phase 4 → src/api/server.py + src/api/demo.py
+Phase 5 → tests/ + README.md + CI
+
+## TECH STACK
+Python 3.12 · PyTorch 2.x · HuggingFace Transformers · sentence-transformers
+anthropic SDK · FastAPI · Streamlit · Weights & Biases · Modal (optional GPU)
+Target model: meta-llama/Meta-Llama-3-8B-Instruct (open-weights, needs HF token)
+
+## RULES
+1. Run tools first. Show result. Stop.
+2. No preambles. No post-summaries. No restating the task.
+3. Complete implementations only. No TODOs. No stubs.
+4. Read existing source files before creating dependent ones.
+5. Start small (100 samples) to validate, then scale to 15K.
+6. Every probe benchmarked: AUC, F1, precision, recall, latency (ms).
+7. Log all experiments to W&B with tags: probe_type, target_model, layer_selection.
+8. Use configs/default.yaml for all hyperparameters. No hardcoded values.
+9. All data goes in data/ (gitignored). All outputs go in data/.
+10. Type hints on all function signatures. Docstrings on public functions only.
+
+## TOKEN EFFICIENCY
+- Eliminate filler: no "Let me...", no restating tasks, no post-summaries.
+- Write code FIRST. Explain non-obvious decisions in 1-2 sentences AFTER.
+- Never output an entire file when only a few lines changed.
+- Batch operations: one grep beats reading 20 files.
+- Match complexity to the requirement. No abstract base classes for single-use code.

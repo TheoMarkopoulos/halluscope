@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/Scripts/python -m py_compile src/labeling/substring.py)",
+      "Bash(.venv/Scripts/python -m py_compile src/labeling/embedding.py)",
+      "Bash(.venv/Scripts/python -m py_compile src/labeling/judge.py)",
+      "Bash(.venv/Scripts/python -m py_compile src/labeling/combine.py)",
+      "Bash(.venv/Scripts/python -m py_compile scripts/generate_data.py)",
+      "Bash(.venv/Scripts/python scripts/generate_data.py --debug)",
+      "Bash(python:*)",
+      "Bash(git config:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m ':*)"
+    ]
+  }
+}
